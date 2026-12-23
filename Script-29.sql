@@ -1,6 +1,6 @@
 --These codes are analytical codes for BMW sales from 2010 to 2024.
 
---1-model analiysis
+--1-Model analysis
 
 --Which BMW model sold the most?
 --Qaysi BMW modeli eng ko'p sotilgan?
@@ -22,8 +22,8 @@ GROUP BY model
 ORDER BY ortacha_narxi DESC
 LIMIT 1;
 
---What is each model's share of total sales?
---Har bir modelning sotuvdagi ulushi qancha?
+--What is each model's share of total revenue?
+--Har bir modelning tushumdagi ulushi qancha?
 SELECT 
     model,
     SUM(price_usd * sales_volume) AS jami_savdo,
@@ -38,9 +38,8 @@ ORDER BY model_ulushi_foiz DESC;
 
 --2-Regional analysis
 
---in which region is the sales volume high
---qaysi hududda sotuv hajmi yuqori
-
+--In which region is the sales volume highest?
+--Qaysi hududda sotuv hajmi yuqori?
 SELECT 
 	region,
 	SUM(sales_volume) AS sotuv_hajmi
@@ -49,36 +48,33 @@ GROUP BY region
 ORDER BY sotuv_hajmi DESC
 LIMIT 1;
 
---average price by region
---hududlar boyicha ortacha narx
-
+--Average price by region
+--Hududlar bo'yicha o'rtacha narx
 SELECT 
 	region,
 	round(AVG(price_usd),3) AS ortacha_narxla
 FROM bmw_sales
 GROUP BY region;
 
---the most popular model in each region
---har bir hududdagi eng mashxur model
-
+--The most popular model in each region
+--Har bir hududdagi eng mashhur model
 SELECT 
 	region,
 	model,
-    sotuv_soni
+	sotuv_soni
 FROM (
 	SELECT 
 		region,
 		model,
-		sum(sales_volume) AS sotuv_soni,
-		row_number() OVER(PARTITION BY region ORDER BY SUM(sales_volume)DESC) AS orin
+		SUM(sales_volume) AS sotuv_soni,
+		row_number() OVER(PARTITION BY region ORDER BY SUM(sales_volume) DESC) AS orin
 	FROM bmw_sales 
 	GROUP BY region, model
-)
+) AS t
 WHERE orin = 1;
 
 --Price comparison by region
---hududlar bo'yicha narx taqqoslash
-
+--Hududlar bo'yicha narx taqqoslash
 SELECT 
 	region,
 	round(AVG(price_usd)::NUMERIC, 2) AS avg_price,
@@ -92,7 +88,6 @@ ORDER BY avg_price DESC;
 
 --Change in sales from 2010 to 2024
 --2010–2024 yillarda sotuv o'zgarishi
-
 SELECT
     "year",
     SUM(price_usd * sales_volume) AS jami_tushum,
@@ -108,24 +103,22 @@ ORDER BY "year";
 
 --Best-selling year
 --Eng yaxshi sotuv yili
-
 SELECT
 	"year",
 	SUM(sales_volume) AS sotuv_soni,
-	SUM(price_usd) AS sotuv_summasi
+	SUM(price_usd * sales_volume) AS sotuv_summasi
 FROM bmw_sales 
 GROUP BY "year"
 ORDER BY sotuv_soni DESC, sotuv_summasi DESC
 LIMIT 1;
 
--- Annual Sales Performance Analysis
--- Sotuv soni va jami tushum bo'yicha eng yuqori natijaga erishgan yillarni aniqlash
-
+--Annual Sales Performance Analysis
+--Sotuv soni va jami tushum bo'yicha eng yuqori natijaga erishgan yillarni aniqlash
 WITH yearly_sales AS (
     SELECT
         "year",
         SUM(sales_volume) AS sotuv_soni,
-        SUM(price_usd) AS sotuv_summasi
+        SUM(price_usd * sales_volume) AS sotuv_summasi
     FROM bmw_sales
     GROUP BY "year"
 ),
@@ -159,7 +152,6 @@ FROM best_revenue;
 
 --Annual growth percentage
 --Yillik o'sish foizi
-
 WITH yearly_sales AS (
     SELECT
         "year",
@@ -172,53 +164,44 @@ SELECT
     "year",
     jami_tushum,
     jami_soni,
-
     ROUND(
         jami_tushum * 100.0 /
         SUM(jami_tushum) OVER (),
         2
     ) AS yillik_tushum_foizi,
-
     ROUND(
         (jami_tushum - LAG(jami_tushum) OVER (ORDER BY "year")) * 100.0 /
         NULLIF(LAG(jami_tushum) OVER (ORDER BY "year"), 0),
         2
     ) AS yillik_osish_foizi
-
 FROM yearly_sales
 ORDER BY "year";
 
 --Revenue by year
 --Yillar bo'yicha daromad
-
 SELECT 
 	"year",
-	SUM(sales_volume * price_usd) AS yillik_daromad
+	SUM(price_usd * sales_volume) AS yillik_daromad
 FROM bmw_sales 
 GROUP BY "year"
 ORDER BY "year";
 
 --4-Revenue Analysis
 
---gross profit
+--Total revenue
 --Umumiy daromad
-
 SELECT 
 	SUM(price_usd * sales_volume) AS umumiy_daromad
 FROM bmw_sales;
 
---Average selling price
---O'rtacha sotuv narxi
-
+--Average listed price
+--O'rtacha narx
 SELECT 
-	round(AVG(price_usd)) AS ortacha_sotuv_narxi
+	round(AVG(price_usd)) AS ortacha_narx
 FROM bmw_sales;
-
-
 
 --The model that generated the most revenue
 --Eng ko'p daromad keltirgan model
-
 SELECT
 	model,
 	SUM(price_usd * sales_volume) AS umumiy_daromad
@@ -227,9 +210,8 @@ GROUP BY model
 ORDER BY umumiy_daromad DESC
 LIMIT 1;
 
---The most profitable area
---Eng daromadli hudud
-
+--The highest-revenue region
+--Eng ko'p daromad keltirgan hudud
 SELECT
 	region,
 	SUM(price_usd * sales_volume) AS umumiy_daromad
@@ -237,9 +219,3 @@ FROM bmw_sales
 GROUP BY region
 ORDER BY umumiy_daromad DESC
 LIMIT 1;
-
-
-
-
-
-
